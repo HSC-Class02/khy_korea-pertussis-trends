@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="질병관리청 백일해 연령별 월별 신고현황 대시보드">
+<title>국내 백일해 발생 현황 대시보드</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--navy:#142b4a;--blue:#3978c6;--sky:#eaf3ff;--ink:#17263c;--muted:#68778b;--line:#e5ebf2;--bg:#f5f8fc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+header{background:linear-gradient(115deg,#142b4a,#244d7d);color:#fff;padding:34px max(22px,calc((100% - 1180px)/2))}
+.eyebrow{font-size:12px;letter-spacing:1.5px;color:#b9d6f8;font-weight:700}h1{margin:10px 0 8px;font-size:clamp(24px,4vw,34px)}header p{margin:0;color:#d8e7f7;font-size:14px}
+main{max-width:1180px;margin:24px auto;padding:0 20px 50px}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.toolbar label{font-size:13px;color:var(--muted);font-weight:700}.toolbar select{margin-left:10px;padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-size:14px}
+.source{font-size:12px;color:var(--muted)}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.card,.chart-card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 12px #183b6410}
+.kpi{padding:18px}.kpi .label{font-size:12px;color:var(--muted);font-weight:700}.kpi .value{font-size:27px;font-weight:800;margin:9px 0 4px;color:var(--navy);font-variant-numeric:tabular-nums}.kpi .note{font-size:11px;color:var(--muted)}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.chart-card{padding:18px;min-width:0}.chart-card h2{font-size:15px;margin:0 0 4px;color:var(--navy)}.chart-card p{font-size:12px;color:var(--muted);margin:0 0 12px}.chart-wrap{height:290px;position:relative}
+.note-box{margin-top:18px;background:#eef4fb;border:1px solid #dce8f5;border-radius:12px;padding:15px 17px;color:#42546b;font-size:12px;line-height:1.7}.note-box strong{color:var(--navy)}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 28px;color:var(--muted);font-size:11px}
+.error{padding:20px;background:#fff1f0;color:#9a3028;border-radius:12px}
+@media(max-width:800px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:1fr}}
+@media(max-width:420px){.kpi .value{font-size:22px}.chart-wrap{height:250px}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">PUBLIC HEALTH DATA · KDCA</div><h1>국내 백일해 발생 현황</h1><p>연도별 발생 추이와 연령·월별 신고 현황을 한눈에 확인하는 데이터 대시보드</p></header>
+<main>
+<div class="toolbar"><label for="yearFilter">분석 연도
+<select id="yearFilter"><option value="all">전체 연도</option></select></label><div class="source">자료: 질병관리청 · 연령별 월별 신고현황</div></div>
+<section class="kpis">
+<div class="card kpi"><div class="label">선택 기간 누적 신고 건수</div><div class="value" id="totalCases">-</div><div class="note">원자료의 건수 합계</div></div>
+<div class="card kpi"><div class="label">신고 건수가 가장 많은 연도</div><div class="value" id="peakYear">-</div><div class="note" id="peakYearNote">-</div></div>
+<div class="card kpi"><div class="label">신고 건수가 가장 많은 연령</div><div class="value" id="peakAge">-</div><div class="note" id="peakAgeNote">-</div></div>
+<div class="card kpi"><div class="label">분석 데이터 행 수</div><div class="value" id="rowCount">-</div><div class="note">연도·월·연령별 집계 행</div></div>
+</section>
+<section class="charts">
+<div class="chart-card"><h2>연도별 백일해 신고 건수</h2><p>연도별 발생 규모 비교</p><div class="chart-wrap"><canvas id="yearChart"></canvas></div></div>
+<div class="chart-card"><h2>월별 신고 건수</h2><p id="monthCaption">선택한 연도의 월별 분포</p><div class="chart-wrap"><canvas id="monthChart"></canvas></div></div>
+<div class="chart-card"><h2>연령대별 신고 건수</h2><p>0~4세, 5~9세 등 5세 단위로 묶어 비교</p><div class="chart-wrap"><canvas id="ageGroupChart"></canvas></div></div>
+<div class="chart-card"><h2>신고 건수가 많은 연령 TOP 10</h2><p>연령별 상세 비교</p><div class="chart-wrap"><canvas id="ageChart"></canvas></div></div>
+</section>
+<div class="note-box"><strong>자료 해석 시 유의사항</strong><br>이 화면은 제공된 원자료의 신고 건수를 합산한 통계이며, 개인별 감염 위험도나 실제 유병률을 의미하지 않습니다. 2026년 자료는 수집 시점에 따라 연중 일부 기간만 포함될 수 있으므로 이전 연도와 단순 비교할 때 주의해야 합니다. 원자료의 신고월은 날짜 형식으로 저장되어 있어 월 숫자만 추출해 분석합니다.</div>
+</main>
+<footer>본 대시보드는 학습·교육 목적의 공공데이터 시각화 자료입니다. 원자료와 최신 통계는 질병관리청 공식 자료를 확인하세요.</footer>
+<script>
+const DATA_URL="./data/질병관리청_백일해%20(의사)환자%20연령별%20월별%20신고현황_20260622.CSV";
+const numberFmt=n=>Number(n).toLocaleString("ko-KR");
+let records=[], charts={};
+function parseCSV(text){
+ const lines=text.replace(/^\uFEFF/,"").trim().split(/\r?\n/);
+ return lines.slice(1).map(line=>{const c=line.split(",");const y=(c[0].match(/(19|20)\d{2}/)||[])[0];const m=(c[1].match(/-(\d{2})-/)||c[1].match(/(\d{1,2})\s*월?/ )||[])[1];const a=Number.parseInt(c[2],10);const n=Number(c[3]);return {year:Number(y),month:Number(m),age:a,cases:n,ageLabel:c[2]};}).filter(d=>Number.isFinite(d.year)&&d.month>=1&&d.month<=12&&Number.isFinite(d.age)&&Number.isFinite(d.cases));
+}
+function sumBy(items,key){const out={};items.forEach(d=>out[d[key]]=(out[d[key]]||0)+d.cases);return out;}
+function ageBand(age){if(age>=80)return "80세 이상";const start=Math.floor(age/5)*5;return start+"~"+(start+4)+"세";}
+function makeChart(id,type,labels,data,label,horizontal=false){
+ if(charts[id])charts[id].destroy();
+ charts[id]=new Chart(document.getElementById(id),{type,data:{labels,datasets:[{label,data,backgroundColor:type==="line"?"rgba(57,120,198,.12)":"#79a9e3",borderColor:"#3978c6",borderWidth:2,fill:type==="line",tension:.3,pointRadius:type==="line"?3:0,borderRadius:type==="bar"?5:0}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:horizontal?"y":"x",plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}},x:{ticks:{autoSkip:true,maxRotation:0}}}}});
+}
+function render(){
+ const selected=document.getElementById("yearFilter").value;
+ const filtered=selected==="all"?records:records.filter(d=>d.year===Number(selected));
+ const total=filtered.reduce((s,d)=>s+d.cases,0);
+ const years=sumBy(records,"year"), peakY=Object.entries(years).sort((a,b)=>b[1]-a[1])[0];
+ const ages=sumBy(filtered,"age"), peakA=Object.entries(ages).sort((a,b)=>b[1]-a[1])[0];
+ document.getElementById("totalCases").textContent=numberFmt(total)+"건";
+ document.getElementById("peakYear").textContent=peakY?peakY[0]+"년":"-";
+ document.getElementById("peakYearNote").textContent=peakY?numberFmt(peakY[1])+"건":"자료 없음";
+ document.getElementById("peakAge").textContent=peakA?peakA[0]+"세":"-";
+ document.getElementById("peakAgeNote").textContent=peakA?numberFmt(peakA[1])+"건":"자료 없음";
+ document.getElementById("rowCount").textContent=numberFmt(filtered.length)+"행";
+ const annual=sumBy(filtered,"year"), annualKeys=Object.keys(annual).sort((a,b)=>a-b);
+ makeChart("yearChart","bar",annualKeys.map(x=>x+"년"),annualKeys.map(x=>annual[x]),"신고 건수");
+ const months=Array.from({length:12},(_,i)=>i+1), monthData=months.map(m=>filtered.filter(d=>d.month===m).reduce((s,d)=>s+d.cases,0));
+ document.getElementById("monthCaption").textContent=selected==="all"?"전체 기간의 월별 누적 분포":selected+"년 월별 신고 분포";
+ makeChart("monthChart","line",months.map(m=>m+"월"),monthData,"신고 건수");
+ const bands={};filtered.forEach(d=>{const k=ageBand(d.age);bands[k]=(bands[k]||0)+d.cases;});
+ const bandKeys=Object.keys(bands).sort((a,b)=>parseInt(a)-parseInt(b));
+ makeChart("ageGroupChart","bar",bandKeys,bandKeys.map(k=>bands[k]),"신고 건수");
+ const ageKeys=Object.keys(ages).sort((a,b)=>ages[b]-ages[a]).slice(0,10);
+ makeChart("ageChart","bar",ageKeys.map(x=>x+"세"),ageKeys.map(x=>ages[x]),"신고 건수",true);
+}
+async function init(){
+ try{
+ const response=await fetch(DATA_URL);if(!response.ok)throw new Error("CSV 파일을 불러오지 못했습니다.");
+ records=parseCSV(await response.text());if(!records.length)throw new Error("분석할 데이터가 없습니다.");
+ const years=[...new Set(records.map(d=>d.year))].sort((a,b)=>a-b);
+ const select=document.getElementById("yearFilter");
+ years.forEach(y=>{const option=document.createElement("option");option.value=y;option.textContent=y+"년";select.appendChild(option);});
+ select.addEventListener("change",render);render();
+ }catch(e){document.querySelector("main").innerHTML='<div class="error">데이터를 불러오지 못했습니다. GitHub Pages 배포 상태와 CSV 파일 경로를 확인해 주세요.<br>'+e.message+'</div>';}
+}
+init();
+</script>
+</body>
+</html>
