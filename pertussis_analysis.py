@@ -70,6 +70,12 @@ plt.close()
 
 # 2. 연령별 환자 수
 age_data = df.groupby("연령(1세 단위)")["건수"].sum()
+# 연령을 문자열 순서가 아닌 실제 숫자 순서로 정렬
+age_order = sorted(
+    age_data.index,
+    key=lambda value: int(re.search(r"\\d+", str(value)).group())
+)
+age_data = age_data.reindex(age_order)
 
 plt.figure(figsize=(12, 6))
 age_data.plot(kind="bar")
