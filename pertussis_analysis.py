@@ -78,10 +78,12 @@ plt.close()
 # 2. 연령별 환자 수
 age_data = df.groupby("연령(1세 단위)")["건수"].sum()
 # 연령을 문자열 순서가 아닌 실제 숫자 순서로 정렬
-age_order = sorted(
-    age_data.index,
-    key=lambda value: int(re.search(r"\d+", str(value)).group())
-)
+def age_sort_key(value):
+    match = re.search(r"\d+", str(value))
+    # 숫자가 없는 연령 항목은 맨 뒤로 보냅니다.
+    return int(match.group()) if match else 9999
+
+age_order = sorted(age_data.index, key=age_sort_key)
 age_data = age_data.reindex(age_order)
 
 plt.figure(figsize=(12, 6))
