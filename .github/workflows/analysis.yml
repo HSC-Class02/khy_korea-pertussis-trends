@@ -1,0 +1,38 @@
+
+name: Pertussis Data Analysis
+
+on:
+  push:
+    paths-ignore:
+      - "charts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install libraries
+        run: |
+          pip install pandas matplotlib
+
+      - name: Run analysis
+        run: |
+          python analysis/pertussis_analysis.py
+
+      - name: Save charts
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Generate pertussis analysis charts"
+          file_pattern: "charts/*.png"
