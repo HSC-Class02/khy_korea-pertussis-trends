@@ -1,12 +1,19 @@
 
 import pandas as pd
 import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
 import glob
 import os
 import re
 
-# 한글 그래프 설정
-plt.rcParams["font.family"] = "Malgun Gothic"
+# 한글 그래프 설정 (Windows와 GitHub Actions Linux 환경 모두 대응)
+installed_fonts = {font.name for font in fm.fontManager.ttflist}
+if "Malgun Gothic" in installed_fonts:
+    plt.rcParams["font.family"] = "Malgun Gothic"
+elif "Noto Sans CJK KR" in installed_fonts:
+    plt.rcParams["font.family"] = "Noto Sans CJK KR"
+else:
+    plt.rcParams["font.family"] = "DejaVu Sans"
 plt.rcParams["axes.unicode_minus"] = False
 
 # 폴더 설정
