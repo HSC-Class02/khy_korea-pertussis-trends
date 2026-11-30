@@ -9,6 +9,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   analyze:
@@ -36,3 +38,15 @@ jobs:
         with:
           commit_message: "Generate pertussis analysis charts"
           file_pattern: "charts/*.png"
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload dashboard files
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Deploy dashboard
+        id: deployment
+        uses: actions/deploy-pages@v4
