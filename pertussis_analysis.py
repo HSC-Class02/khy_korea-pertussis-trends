@@ -10,7 +10,7 @@ plt.rcParams["font.family"] = "Malgun Gothic"
 plt.rcParams["axes.unicode_minus"] = False
 
 # 폴더 설정
-data_files = glob.glob("data/*.csv")
+data_files = glob.glob("data/*.csv") + glob.glob("data/*.CSV")
 os.makedirs("charts", exist_ok=True)
 
 if not data_files:
